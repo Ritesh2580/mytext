@@ -1,0 +1,10 @@
+com/mytexteditor/MyTextEditor.class
+com/mytexteditor/ui/SettingsDialog.class
+com/mytexteditor/ui/EditorMenuBar.class
+com/mytexteditor/ui/EditorWindow.class
+com/mytexteditor/config/Settings.class
+com/mytexteditor/ui/StatusBar.class
+com/mytexteditor/ui/EditorTab.class
+com/mytexteditor/MyTextEditorLauncher.class
+com/mytexteditor/ui/EditorToolBar.class
+com/mytexteditor/ui/FindDialog.class

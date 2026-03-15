@@ -1,0 +1,340 @@
+/**
+ * Dark Theme (Night Mode) for MyText Editor
+ *
+ * A modern dark color scheme designed for low-light environments.
+ * Uses a blue-gray color palette to reduce eye strain.
+ */
+
+/* Root background */
+.root {
+    -fx-background-color: #263238;
+}
+
+/* Menu Bar - Dark Theme */
+.menu-bar {
+    -fx-background-color: #37474f;
+    -fx-border-color: #455a64;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.menu-bar > .container > .menu-button {
+    -fx-text-fill: #eceff1;
+}
+
+.menu-bar > .container > .menu-button:hover,
+.menu-bar > .container > .menu-button:showing {
+    -fx-background-color: #455a64;
+}
+
+.menu-item {
+    -fx-text-fill: #eceff1;
+}
+
+.menu-item:hover,
+.menu-item:focused {
+    -fx-background-color: #00bcd4;
+    -fx-text-fill: white;
+}
+
+.context-menu {
+    -fx-background-color: #37474f;
+    -fx-border-color: #455a64;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 5, 0, 0, 2);
+}
+
+.separator-menu-item .line {
+    -fx-border-color: #455a64;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* Tool Bar - Dark Theme */
+.editor-toolbar {
+    -fx-background-color: #37474f;
+    -fx-border-color: #455a64;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.editor-toolbar .button,
+.editor-toolbar .toggle-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #eceff1;
+}
+
+.editor-toolbar .button:hover,
+.editor-toolbar .toggle-button:hover {
+    -fx-background-color: #455a64;
+}
+
+.editor-toolbar .toggle-button:selected {
+    -fx-background-color: #00bcd4;
+    -fx-text-fill: white;
+}
+
+.editor-toolbar .separator:vertical .line {
+    -fx-border-color: #546e7a;
+    -fx-border-width: 0 0 0 1px;
+}
+
+/* Tab Pane - Dark Theme */
+.tab-pane {
+    -fx-background-color: #263238;
+}
+
+.tab-pane .tab-header-area {
+    -fx-background-color: #37474f;
+}
+
+.tab-pane .tab-header-background {
+    -fx-background-color: #37474f;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #455a64;
+    -fx-border-color: #546e7a;
+    -fx-border-width: 1px 1px 0 1px;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #263238;
+    -fx-border-color: #546e7a #546e7a transparent #546e7a;
+}
+
+.tab-pane .tab:hover {
+    -fx-background-color: #546e7a;
+}
+
+.tab-pane .tab-label {
+    -fx-text-fill: #eceff1;
+}
+
+.tab-pane .tab-close-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #b0bec5;
+}
+
+.tab-pane .tab-close-button:hover {
+    -fx-background-color: #e53935;
+    -fx-text-fill: white;
+}
+
+/* Code Area - Dark Theme */
+.code-area {
+    -fx-background-color: #263238;
+    -fx-text-fill: #eceff1;
+}
+
+.code-area .content {
+    -fx-background-color: #263238;
+}
+
+/* Line numbers - Dark Theme */
+.code-area .lineno {
+    -fx-background-color: #37474f;
+    -fx-text-fill: #78909c;
+    -fx-border-color: #455a64;
+    -fx-border-width: 0 1px 0 0;
+}
+
+/* Selection - Dark Theme */
+.code-area .selection {
+    -fx-fill: #006064;
+}
+
+/* Caret - Dark Theme */
+.code-area .caret {
+    -fx-stroke: #00bcd4;
+    -fx-stroke-width: 2px;
+}
+
+/* Scroll Bars - Dark Theme */
+.scroll-bar {
+    -fx-background-color: #37474f;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #546e7a;
+    -fx-background-radius: 5px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #78909c;
+}
+
+.scroll-bar .track {
+    -fx-background-color: #37474f;
+}
+
+/* Status Bar - Dark Theme */
+.status-bar {
+    -fx-background-color: #37474f;
+    -fx-text-fill: #eceff1;
+}
+
+.status-bar .label {
+    -fx-text-fill: #eceff1;
+}
+
+.status-bar .status-label.modified {
+    -fx-text-fill: #ffeb3b;
+}
+
+.status-bar .separator:vertical .line {
+    -fx-border-color: rgba(255, 255, 255, 0.2);
+    -fx-border-width: 0 0 0 1px;
+}
+
+/* Find Dialog - Dark Theme */
+.find-dialog {
+    -fx-background-color: #37474f;
+}
+
+.find-dialog .label {
+    -fx-text-fill: #eceff1;
+}
+
+.find-dialog .text-field {
+    -fx-background-color: #455a64;
+    -fx-border-color: #546e7a;
+    -fx-text-fill: #eceff1;
+    -fx-prompt-text-fill: #78909c;
+}
+
+.find-dialog .text-field:focused {
+    -fx-border-color: #00bcd4;
+}
+
+.find-dialog .check-box {
+    -fx-text-fill: #eceff1;
+}
+
+.find-dialog .check-box .box {
+    -fx-background-color: #455a64;
+    -fx-border-color: #546e7a;
+}
+
+.find-dialog .check-box:selected .box {
+    -fx-background-color: #00bcd4;
+}
+
+.find-dialog .check-box:selected .mark {
+    -fx-background-color: white;
+}
+
+/* Dialogs - Dark Theme */
+.dialog-pane {
+    -fx-background-color: #37474f;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #455a64;
+    -fx-border-color: #546e7a;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-text-fill: #eceff1;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane .content.label {
+    -fx-text-fill: #b0bec5;
+}
+
+.dialog-pane .button-bar {
+    -fx-background-color: #455a64;
+}
+
+/* Buttons - Dark Theme */
+.button {
+    -fx-background-color: #455a64;
+    -fx-text-fill: #eceff1;
+    -fx-border-color: #546e7a;
+    -fx-border-width: 1px;
+    -fx-padding: 5px 15px;
+}
+
+.button:hover {
+    -fx-background-color: #546e7a;
+}
+
+.button:default {
+    -fx-background-color: #00bcd4;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+}
+
+.button:default:hover {
+    -fx-background-color: #00acc1;
+}
+
+/* Alerts - Dark Theme */
+.alert .dialog-pane {
+    -fx-background-color: #37474f;
+}
+
+.alert .dialog-pane .content {
+    -fx-text-fill: #b0bec5;
+}
+
+/* Text Input - Dark Theme */
+.text-input {
+    -fx-background-color: #455a64;
+    -fx-border-color: #546e7a;
+    -fx-border-width: 1px;
+    -fx-text-fill: #eceff1;
+    -fx-prompt-text-fill: #78909c;
+}
+
+.text-input:focused {
+    -fx-border-color: #00bcd4;
+}
+
+/* Hyperlinks - Dark Theme */
+.hyperlink {
+    -fx-text-fill: #00bcd4;
+}
+
+.hyperlink:hover {
+    -fx-text-fill: #4dd0e1;
+}
+
+/* Syntax Highlighting - Dark Theme Colors */
+/* These classes can be used for syntax highlighting */
+.keyword {
+    -fx-fill: #c792ea;
+    -fx-font-weight: bold;
+}
+
+.string {
+    -fx-fill: #c3e88d;
+}
+
+.comment {
+    -fx-fill: #546e7a;
+    -fx-font-style: italic;
+}
+
+.number {
+    -fx-fill: #f78c6c;
+}
+
+.function {
+    -fx-fill: #82aaff;
+}
+
+.operator {
+    -fx-fill: #89ddff;
+}
+
+.class-name {
+    -fx-fill: #ffcb6b;
+}
+
+/* Search Highlight - Dark Theme */
+.search-highlight {
+    -rtfx-background-color: #ff6f00;
+    -fx-fill: #ff6f00;
+}
