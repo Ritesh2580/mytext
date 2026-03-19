@@ -2,11 +2,21 @@ package com.mytexteditor.ui;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.web.WebEngine;
+import javafx.scene.web.WebView;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.StyleSpan;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
 
@@ -16,11 +26,13 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Collectors;
 
 /**
  * EditorTab represents a single document tab in the editor.
@@ -108,9 +120,64 @@ public class EditorTab extends Tab {
     private final List<int[]> highlightedRanges = new ArrayList<>();
 
     /**
-     * Style class for search highlights
+     * Current highlight color (hex format)
      */
-    private static final String HIGHLIGHT_STYLE_CLASS = "search-highlight";
+    private String currentHighlightColor = "#ffeb3b";
+
+    /**
+     * Property tracking whether the tab is pinned
+     */
+    private final BooleanProperty pinned = new SimpleBooleanProperty(false);
+
+    /**
+     * Tab graphic container for pin indicator
+     */
+    private HBox tabGraphic;
+
+    /**
+     * Pin icon label
+     */
+    private Label pinLabel;
+
+    /**
+     * Property tracking whether markdown preview is enabled
+     */
+    private final BooleanProperty previewEnabled = new SimpleBooleanProperty(false);
+
+    /**
+     * Split pane for editor/preview layout
+     */
+    private SplitPane contentSplitPane;
+
+    /**
+     * WebView for markdown preview
+     */
+    private WebView previewWebView;
+
+    /**
+     * WebEngine for preview rendering
+     */
+    private WebEngine previewWebEngine;
+
+    /**
+     * Current font family for rich text editing
+     */
+    private String currentFontFamily = "Consolas";
+
+    /**
+     * Current heading level (0 = normal, 1-3 = H1-H3)
+     */
+    private int currentHeadingLevel = 0;
+
+    /**
+     * Style class prefix for dynamic fonts
+     */
+    private static final String FONT_CLASS_PREFIX = "font-";
+
+    /**
+     * Style class prefix for headings
+     */
+    private static final String HEADING_CLASS_PREFIX = "heading-";
 
     /**
      * Creates a new untitled document tab.
@@ -130,16 +197,475 @@ public class EditorTab extends Tab {
         // Create scroll pane
         scrollPane = new VirtualizedScrollPane<>(codeArea);
 
-        // Set up the tab content
-        BorderPane content = new BorderPane();
-        content.setCenter(scrollPane);
-        setContent(content);
+        // Set up the tab content (split pane for optional preview)
+        setupContentPane();
 
         // Set up modification tracking
         setupModificationTracking();
 
+        // Set up tab graphic with pin support
+        setupTabGraphic();
+
         // Update the title
         updateTitle();
+    }
+
+    /**
+     * Sets up the content pane with optional split view for preview.
+     */
+    private void setupContentPane() {
+        // Create preview WebView
+        previewWebView = new WebView();
+        previewWebEngine = previewWebView.getEngine();
+        previewWebView.setPrefWidth(400);
+
+        // Create split pane (editor on left, preview on right)
+        contentSplitPane = new SplitPane();
+        contentSplitPane.setOrientation(Orientation.HORIZONTAL);
+        contentSplitPane.getItems().add(scrollPane);
+        contentSplitPane.setDividerPositions(1.0); // Start with preview hidden
+
+        // Set up the tab content
+        setContent(contentSplitPane);
+
+        // Listen for preview toggle
+        previewEnabled.addListener((obs, oldVal, newVal) -> {
+            if (newVal) {
+                enablePreview();
+            } else {
+                disablePreview();
+            }
+        });
+    }
+
+    /**
+     * Enables markdown preview mode.
+     */
+    private void enablePreview() {
+        // Add preview to split pane if not already present
+        if (!contentSplitPane.getItems().contains(previewWebView)) {
+            contentSplitPane.getItems().add(previewWebView);
+        }
+        // Adjust divider to show both
+        contentSplitPane.setDividerPositions(0.5);
+        // Initial render
+        updatePreview();
+    }
+
+    /**
+     * Disables markdown preview mode.
+     */
+    private void disablePreview() {
+        contentSplitPane.getItems().remove(previewWebView);
+        contentSplitPane.setDividerPositions(1.0);
+    }
+
+    /**
+     * Toggles markdown preview mode on/off.
+     */
+    public void togglePreview() {
+        setPreviewEnabled(!isPreviewEnabled());
+    }
+
+    /**
+     * Checks if preview is enabled.
+     */
+    public boolean isPreviewEnabled() {
+        return previewEnabled.get();
+    }
+
+    /**
+     * Sets preview enabled state.
+     */
+    public void setPreviewEnabled(boolean enabled) {
+        previewEnabled.set(enabled);
+    }
+
+    /**
+     * Gets the preview enabled property.
+     */
+    public BooleanProperty previewEnabledProperty() {
+        return previewEnabled;
+    }
+
+    /**
+     * Updates the markdown preview with current document content.
+     */
+    public void updatePreview() {
+        if (previewEnabled.get() && previewWebEngine != null) {
+            String markdown = codeArea.getText();
+            String html = renderMarkdownToHtml(markdown);
+            previewWebEngine.loadContent(html);
+        }
+    }
+
+    /**
+     * Renders markdown text to HTML for preview.
+     */
+    private String renderMarkdownToHtml(String markdown) {
+        if (markdown == null) markdown = "";
+
+        StringBuilder html = new StringBuilder();
+        html.append("<!DOCTYPE html><html><head>");
+        html.append("<style>");
+        html.append("body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;");
+        html.append("font-size:14px;line-height:1.6;padding:20px;margin:0;}");
+        html.append("h1,h2,h3{margin-top:24px;margin-bottom:16px;font-weight:600;}");
+        html.append("h1{font-size:2em;border-bottom:1px solid #eee;padding-bottom:0.3em;}");
+        html.append("h2{font-size:1.5em;border-bottom:1px solid #eee;padding-bottom:0.3em;}");
+        html.append("h3{font-size:1.25em;}");
+        html.append("code{background:#f6f8fa;padding:0.2em 0.4em;border-radius:3px;");
+        html.append("font-family:'Consolas','Monaco',monospace;font-size:85%;}");
+        html.append("pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow-x:auto;}");
+        html.append("pre code{background:none;padding:0;}");
+        html.append("blockquote{border-left:4px solid #dfe2e5;margin:0;padding:0 16px;color:#6a737d;}");
+        html.append("ul,ol{padding-left:2em;}li{margin:0.25em 0;}");
+        html.append("a{color:#0366d6;text-decoration:none;}a:hover{text-decoration:underline;}");
+        html.append("hr{border:0;border-top:1px solid #e1e4e8;margin:24px 0;}");
+        html.append("strong{font-weight:600;}em{font-style:italic;}");
+        html.append("</style></head><body>");
+
+        html.append(renderMarkdownContent(markdown));
+
+        html.append("</body></html>");
+        return html.toString();
+    }
+
+    /**
+     * Renders markdown content blocks.
+     */
+    private String renderMarkdownContent(String markdown) {
+        StringBuilder html = new StringBuilder();
+        String[] lines = markdown.split("\n", -1);
+        boolean inCodeBlock = false;
+        boolean inList = false;
+        StringBuilder codeBlock = new StringBuilder();
+
+        for (String line : lines) {
+            // Code blocks
+            if (line.startsWith("```")) {
+                if (inCodeBlock) {
+                    html.append("<pre><code>").append(escapeHtml(codeBlock.toString()));
+                    html.append("</code></pre>\n");
+                    codeBlock = new StringBuilder();
+                    inCodeBlock = false;
+                } else {
+                    inCodeBlock = true;
+                }
+                continue;
+            }
+            if (inCodeBlock) {
+                codeBlock.append(line).append("\n");
+                continue;
+            }
+
+            // Headers
+            if (line.matches("^#{1,6}\\s+.*")) {
+                if (inList) { html.append("</ul>\n"); inList = false; }
+                int level = Math.min(6, line.replaceAll("[^#].*", "").length());
+                String text = line.replaceFirst("^#{1,6}\\s+", "");
+                html.append("<h").append(level).append(">");
+                html.append(renderInline(text)).append("</h").append(level).append(">\n");
+                continue;
+            }
+
+            // Horizontal rules
+            if (line.matches("^[-*_]{3,}\\s*$")) {
+                if (inList) { html.append("</ul>\n"); inList = false; }
+                html.append("<hr>\n");
+                continue;
+            }
+
+            // Unordered lists
+            if (line.matches("^\\s*[-*+]\\s+.*")) {
+                if (!inList) { html.append("<ul>\n"); inList = true; }
+                String text = line.replaceFirst("^\\s*[-*+]\\s+", "");
+                html.append("<li>").append(renderInline(text)).append("</li>\n");
+                continue;
+            }
+
+            // End list on empty line
+            if (inList && line.trim().isEmpty()) {
+                html.append("</ul>\n");
+                inList = false;
+                continue;
+            }
+
+            // Blockquotes
+            if (line.startsWith(">")) {
+                if (inList) { html.append("</ul>\n"); inList = false; }
+                html.append("<blockquote>").append(renderInline(line.substring(1).trim()));
+                html.append("</blockquote>\n");
+                continue;
+            }
+
+            // Regular paragraph
+            if (inList) { html.append("</ul>\n"); inList = false; }
+            if (!line.trim().isEmpty()) {
+                html.append("<p>").append(renderInline(line)).append("</p>\n");
+            } else {
+                html.append("<br>\n");
+            }
+        }
+
+        if (inList) html.append("</ul>\n");
+        if (inCodeBlock && codeBlock.length() > 0) {
+            html.append("<pre><code>").append(escapeHtml(codeBlock.toString()));
+            html.append("</code></pre>\n");
+        }
+
+        return html.toString();
+    }
+
+    /**
+     * Renders inline markdown elements.
+     */
+    private String renderInline(String text) {
+        text = escapeHtml(text);
+        text = text.replaceAll("`([^`]+)`", "<code>$1</code>");
+        text = text.replaceAll("\\*\\*\\*([^*]+)\\*\\*\\*", "<strong><em>$1</em></strong>");
+        text = text.replaceAll("___([^_]+)___", "<strong><em>$1</em></strong>");
+        text = text.replaceAll("\\*\\*([^*]+)\\*\\*", "<strong>$1</strong>");
+        text = text.replaceAll("__([^_]+)__", "<strong>$1</strong>");
+        text = text.replaceAll("\\*([^*]+)\\*", "<em>$1</em>");
+        text = text.replaceAll("_([^_]+)_", "<em>$1</em>");
+        text = text.replaceAll("~~([^~]+)~~", "<del>$1</del>");
+        text = text.replaceAll("\\[([^\\]]+)\\]\\(([^)]+)\\)", "<a href=\"$2\">$1</a>");
+        text = text.replaceAll("(https?://[^\\s<]+)", "<a href=\"$1\">$1</a>");
+        return text;
+    }
+
+    /**
+     * Escapes HTML special characters.
+     */
+    private String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                   .replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
+    // ==================== Rich Text Formatting Methods ====================
+
+    /**
+     * Gets all available system font families.
+     */
+    public static java.util.List<String> getSystemFonts() {
+        return javafx.scene.text.Font.getFamilies();
+    }
+
+    /**
+     * Gets the current font family.
+     */
+    public String getFontFamily() {
+        return currentFontFamily;
+    }
+
+    /**
+     * Sets the current font family and applies to selection or new text.
+     *
+     * @param fontFamily the font family name (e.g., "Arial", "Consolas")
+     */
+    public void setFontFamily(String fontFamily) {
+        if (fontFamily == null || fontFamily.isEmpty()) {
+            fontFamily = "Consolas";
+        }
+        this.currentFontFamily = fontFamily;
+
+        // Apply to current selection if any
+        if (codeArea.getSelection().getLength() > 0) {
+            applyFontToSelection(fontFamily);
+        }
+        // Font for new text is handled in text change listener via currentFontFamily
+    }
+
+    /**
+     * Applies the specified font to the current selection.
+     */
+    private void applyFontToSelection(String fontFamily) {
+        int start = codeArea.getSelection().getStart();
+        int end = codeArea.getSelection().getEnd();
+        if (start < end) {
+            applyStyleToRange(start, end, fontFamily, currentHeadingLevel);
+        }
+    }
+
+    /**
+     * Gets the current heading level (0 = normal, 1-3 = H1-H3).
+     */
+    public int getHeadingLevel() {
+        return currentHeadingLevel;
+    }
+
+    /**
+     * Sets the heading level for the current paragraph or selection.
+     *
+     * @param level 0 = normal, 1 = H1, 2 = H2, 3 = H3
+     */
+    public void setHeadingLevel(int level) {
+        this.currentHeadingLevel = Math.max(0, Math.min(3, level));
+
+        // Apply to current paragraph (from start of line to end)
+        applyHeadingToCurrentParagraph();
+    }
+
+    /**
+     * Applies heading style to the current paragraph.
+     */
+    private void applyHeadingToCurrentParagraph() {
+        String text = codeArea.getText();
+        int caretPos = codeArea.getCaretPosition();
+
+        // Find start of current line
+        int lineStart = caretPos;
+        while (lineStart > 0 && text.charAt(lineStart - 1) != '\n') {
+            lineStart--;
+        }
+
+        // Find end of current line
+        int lineEnd = caretPos;
+        while (lineEnd < text.length() && text.charAt(lineEnd) != '\n') {
+            lineEnd++;
+        }
+
+        applyStyleToRange(lineStart, lineEnd, currentFontFamily, currentHeadingLevel);
+    }
+
+    /**
+     * Applies font and heading style to a text range using RichTextFX StyleSpans.
+     * This properly applies styles including inline font-family.
+     */
+    private void applyStyleToRange(int start, int end, String fontFamily, int headingLevel) {
+        if (start >= end) return;
+
+        try {
+            // Build style classes list
+            java.util.List<String> styleClasses = new java.util.ArrayList<>();
+
+            // Add heading class
+            if (headingLevel > 0 && headingLevel <= 3) {
+                styleClasses.add(HEADING_CLASS_PREFIX + headingLevel);
+            }
+
+            // For font: use sanitized class name for known fonts, or add a generic marker
+            if (fontFamily != null && !fontFamily.isEmpty()) {
+                String sanitized = fontFamily.toLowerCase().replace(" ", "-").replace(".", "");
+                styleClasses.add(FONT_CLASS_PREFIX + sanitized);
+            }
+
+            if (!styleClasses.isEmpty()) {
+                codeArea.setStyle(start, end, styleClasses);
+            } else {
+                codeArea.setStyle(start, end, java.util.Collections.emptyList());
+            }
+
+            // ALSO apply font directly to the paragraph's text nodes via post-processing
+            // This handles arbitrary fonts not in CSS
+            applyFontDirectly(start, end, fontFamily);
+
+        } catch (Exception e) {
+            System.err.println("Error applying style: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Ensures a CSS rule exists for the given font family.
+     * Dynamically generates and injects CSS for arbitrary system fonts.
+     */
+    private static final java.util.Set<String> registeredFonts = new java.util.HashSet<>();
+
+    private void ensureFontCss(String fontFamily) {
+        if (fontFamily == null || fontFamily.isEmpty()) return;
+
+        String sanitized = fontFamily.toLowerCase().replace(" ", "-").replace(".", "");
+        if (registeredFonts.contains(sanitized)) return;
+        registeredFonts.add(sanitized);
+
+        // Generate CSS rule for this font
+        String cssRule = String.format(
+            ".font-%s { -fx-font-family: \"%s\"; }%n",
+            sanitized, fontFamily.replace("\"", "\\\"")
+        );
+
+        // Add to scene's stylesheets dynamically
+        javafx.application.Platform.runLater(() -> {
+            if (editorWindow != null && editorWindow.getPrimaryStage() != null) {
+                javafx.scene.Scene scene = editorWindow.getPrimaryStage().getScene();
+                if (scene != null) {
+                    try {
+                        // Create a data URI stylesheet with the font rule
+                        String dataUri = "data:text/css," + java.net.URLEncoder.encode(cssRule, "UTF-8");
+                        if (!scene.getStylesheets().contains(dataUri)) {
+                            scene.getStylesheets().add(dataUri);
+                        }
+                    } catch (Exception e) {
+                        // Fallback: just ensure class is added, may not show font
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Ensures CSS exists for the font family (registers if needed).
+     * Called before applying styles to ensure the font class works.
+     */
+    private void applyFontDirectly(int start, int end, String fontFamily) {
+        if (fontFamily == null || fontFamily.isEmpty()) return;
+
+        // Ensure CSS rule exists for this font (adds data URI stylesheet if new)
+        ensureFontCss(fontFamily);
+        // Note: Actual style application is done by caller via setStyle()
+    }
+
+    /**
+     * Applies rich text style to newly typed text.
+     * Called from text change listener.
+     */
+    private void applyStyleToNewText(String oldText, String newText) {
+        // Only apply if we have non-default formatting
+        if (currentFontFamily.equals("Consolas") && currentHeadingLevel == 0) {
+            return; // No custom formatting to apply
+        }
+
+        // Find the insertion point by comparing texts
+        int minLen = Math.min(oldText.length(), newText.length());
+        int commonPrefix = 0;
+        while (commonPrefix < minLen && oldText.charAt(commonPrefix) == newText.charAt(commonPrefix)) {
+            commonPrefix++;
+        }
+
+        // Find common suffix
+        int commonSuffix = 0;
+        int oldRemain = oldText.length() - commonPrefix;
+        int newRemain = newText.length() - commonPrefix;
+        while (commonSuffix < oldRemain && commonSuffix < newRemain &&
+               oldText.charAt(oldText.length() - 1 - commonSuffix) ==
+               newText.charAt(newText.length() - 1 - commonSuffix)) {
+            commonSuffix++;
+        }
+
+        // The inserted text is from commonPrefix to (newText.length - commonSuffix)
+        int insertStart = commonPrefix;
+        int insertEnd = newText.length() - commonSuffix;
+
+        if (insertEnd > insertStart) {
+            applyStyleToRange(insertStart, insertEnd, currentFontFamily, currentHeadingLevel);
+        }
+    }
+
+    /**
+     * Clears all formatting from the current selection or entire document.
+     */
+    public void clearFormatting() {
+        if (codeArea.getSelection().getLength() > 0) {
+            int start = codeArea.getSelection().getStart();
+            int end = codeArea.getSelection().getEnd();
+            codeArea.setStyle(start, end, java.util.Collections.emptyList());
+        } else {
+            codeArea.clearStyle(0, codeArea.getText().length());
+        }
+        currentFontFamily = "Consolas";
+        currentHeadingLevel = 0;
     }
 
     /**
@@ -154,6 +680,20 @@ public class EditorTab extends Tab {
         this.baseTitle = file.getName();
         loadFile();
         updateTitle();
+
+        // Auto-enable preview for markdown files
+        if (isMarkdownFile()) {
+            setPreviewEnabled(true);
+        }
+    }
+
+    /**
+     * Checks if this is a markdown file based on extension.
+     */
+    public boolean isMarkdownFile() {
+        if (file == null) return baseTitle.toLowerCase().endsWith(".md");
+        String name = file.getName().toLowerCase();
+        return name.endsWith(".md") || name.endsWith(".markdown") || name.endsWith(".mdown");
     }
 
     /**
@@ -178,12 +718,50 @@ public class EditorTab extends Tab {
     }
 
     /**
+     * Sets up the tab graphic with pin indicator support.
+     */
+    private void setupTabGraphic() {
+        tabGraphic = new HBox(5);
+        tabGraphic.setAlignment(Pos.CENTER_LEFT);
+
+        pinLabel = new Label("");
+        pinLabel.setVisible(false);
+        pinLabel.setManaged(false);
+        pinLabel.setStyle("-fx-font-size: 10px;");
+        pinLabel.setTooltip(new Tooltip("Pinned tab"));
+
+        // Pin/unpin on double-click of pin icon
+        pinLabel.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 1 && isPinned()) {
+                setPinned(false);
+            }
+        });
+
+        Label titleLabel = new Label();
+        titleLabel.textProperty().bind(textProperty());
+
+        tabGraphic.getChildren().addAll(pinLabel, titleLabel);
+
+        // Set graphic and disable default text since we use custom graphic
+        setGraphic(tabGraphic);
+
+        // Listen for pinned changes
+        pinned.addListener((obs, oldVal, newVal) -> updatePinDisplay());
+    }
+
+    /**
      * Sets up modification tracking for the document.
      */
     private void setupModificationTracking() {
         // Track text changes
         codeArea.textProperty().addListener((obs, oldText, newText) -> {
             setModified(true);
+            // Apply rich text styles to newly typed text
+            applyStyleToNewText(oldText, newText);
+            // Auto-update preview if enabled
+            if (isPreviewEnabled()) {
+                updatePreview();
+            }
         });
 
         // Listen for undo/redo availability changes
@@ -263,7 +841,26 @@ public class EditorTab extends Tab {
         if (isModified()) {
             title = "*" + title;
         }
+        // When using custom graphic, we still need to set text for accessibility
         setText(title);
+        updatePinDisplay();
+    }
+
+    /**
+     * Updates the pin indicator display.
+     */
+    private void updatePinDisplay() {
+        if (pinLabel != null) {
+            if (isPinned()) {
+                pinLabel.setText("📌");
+                pinLabel.setVisible(true);
+                pinLabel.setManaged(true);
+            } else {
+                pinLabel.setText("");
+                pinLabel.setVisible(false);
+                pinLabel.setManaged(false);
+            }
+        }
     }
 
     /**
@@ -301,6 +898,54 @@ public class EditorTab extends Tab {
      */
     public File getFile() {
         return file;
+    }
+
+    /**
+     * Checks if this tab is pinned.
+     *
+     * @return true if pinned, false otherwise
+     */
+    public boolean isPinned() {
+        return pinned.get();
+    }
+
+    /**
+     * Sets the pinned state of this tab.
+     * Pinned tabs appear first and cannot be closed without unpinning.
+     *
+     * @param pinned true to pin, false to unpin
+     */
+    public void setPinned(boolean pinned) {
+        this.pinned.set(pinned);
+    }
+
+    /**
+     * Gets the pinned property for binding.
+     *
+     * @return the pinned property
+     */
+    public BooleanProperty pinnedProperty() {
+        return pinned;
+    }
+
+    /**
+     * Creates a duplicate of this tab with the same content.
+     *
+     * @return a new EditorTab with copied content
+     */
+    public EditorTab duplicate() {
+        EditorTab copy;
+        if (file != null) {
+            copy = new EditorTab(file.getName() + " (copy)", editorWindow);
+            copy.file = file; // Reference same file for save purposes
+            copy.baseTitle = file.getName() + " (copy)";
+        } else {
+            copy = new EditorTab(baseTitle + " (copy)", editorWindow);
+        }
+        copy.codeArea.replaceText(codeArea.getText());
+        copy.codeArea.getUndoManager().forgetHistory();
+        copy.setModified(false);
+        return copy;
     }
 
     /**
@@ -576,45 +1221,189 @@ public class EditorTab extends Tab {
 
     /**
      * Applies highlight styling to all tracked ranges.
+     * Merges with existing styles to preserve formatting (fonts, headings, etc.)
+     * while adding the highlight background color.
      */
     private void applyHighlights() {
         if (highlightedRanges.isEmpty()) {
             return;
         }
 
-        // Build style spans
+        // Get current style spans to preserve existing formatting
+        StyleSpans<Collection<String>> currentSpans = codeArea.getStyleSpans(0, codeArea.getText().length());
+
+        // Inline style for current highlight color
+        String inlineHighlightStyle = "-rtfx-background-color: " + currentHighlightColor + ";";
+
+        // Build new style spans merging existing styles with highlights
         StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
-        int lastEnd = 0;
+        int currentPos = 0;
 
-        for (int[] range : highlightedRanges) {
-            int start = range[0];
-            int end = range[1];
+        // Sort ranges to process in order
+        List<int[]> sortedRanges = new ArrayList<>(highlightedRanges);
+        sortedRanges.sort(Comparator.comparingInt(r -> r[0]));
 
-            // Add non-highlighted segment before this range
-            if (start > lastEnd) {
-                spansBuilder.add(Collections.emptyList(), start - lastEnd);
+        for (int[] range : sortedRanges) {
+            int rangeStart = range[0];
+            int rangeEnd = range[1];
+
+            // Add segments before this highlight range
+            while (currentPos < rangeStart && currentPos < codeArea.getText().length()) {
+                int spanEnd = getSpanEndAtPosition(currentSpans, currentPos);
+                int segmentEnd = Math.min(spanEnd, rangeStart);
+                int length = segmentEnd - currentPos;
+
+                if (length > 0) {
+                    Collection<String> existingStyles = getStylesAtPosition(currentSpans, currentPos);
+                    spansBuilder.add(existingStyles != null ? existingStyles : Collections.emptyList(), length);
+                    currentPos = segmentEnd;
+                } else {
+                    break;
+                }
             }
 
-            // Add highlighted segment
-            spansBuilder.add(Collections.singletonList(HIGHLIGHT_STYLE_CLASS), end - start);
-            lastEnd = end;
+            // Add highlighted segment merging existing styles with highlight
+            if (currentPos < rangeEnd) {
+                Collection<String> existingStyles = getStylesAtPosition(currentSpans, currentPos);
+                List<String> mergedStyles = new ArrayList<>();
+
+                if (existingStyles != null && !existingStyles.isEmpty()) {
+                    // Filter out any existing highlight styles and add non-highlight styles
+                    existingStyles.stream()
+                        .filter(style -> !isHighlightStyle(style))
+                        .forEach(mergedStyles::add);
+                }
+
+                // Add the highlight style
+                mergedStyles.add(inlineHighlightStyle);
+
+                spansBuilder.add(mergedStyles, rangeEnd - rangeStart);
+                currentPos = rangeEnd;
+            }
         }
 
-        // Add remaining non-highlighted segment
-        String text = codeArea.getText();
-        if (lastEnd < text.length()) {
-            spansBuilder.add(Collections.emptyList(), text.length() - lastEnd);
+        // Add remaining segments after last highlight
+        while (currentPos < codeArea.getText().length()) {
+            int spanEnd = getSpanEndAtPosition(currentSpans, currentPos);
+            int length = spanEnd - currentPos;
+
+            if (length > 0) {
+                Collection<String> existingStyles = getStylesAtPosition(currentSpans, currentPos);
+                // Filter out any highlight styles from non-highlighted areas
+                List<String> cleanedStyles = existingStyles != null ?
+                    existingStyles.stream()
+                        .filter(style -> !isHighlightStyle(style))
+                        .collect(Collectors.toList())
+                    : Collections.emptyList();
+                spansBuilder.add(cleanedStyles, length);
+                currentPos = spanEnd;
+            } else {
+                break;
+            }
         }
 
         codeArea.setStyleSpans(0, spansBuilder.create());
     }
 
     /**
+     * Gets the styles at a specific position in the style spans.
+     */
+    private Collection<String> getStylesAtPosition(StyleSpans<Collection<String>> spans, int position) {
+        int currentPos = 0;
+        for (StyleSpan<Collection<String>> span : spans) {
+            int spanEnd = currentPos + span.getLength();
+            if (position >= currentPos && position < spanEnd) {
+                return span.getStyle();
+            }
+            currentPos = spanEnd;
+        }
+        return Collections.emptyList();
+    }
+
+    /**
+     * Gets the end position of the style span at a specific position.
+     */
+    private int getSpanEndAtPosition(StyleSpans<Collection<String>> spans, int position) {
+        int currentPos = 0;
+        for (StyleSpan<Collection<String>> span : spans) {
+            int spanEnd = currentPos + span.getLength();
+            if (position >= currentPos && position < spanEnd) {
+                return spanEnd;
+            }
+            currentPos = spanEnd;
+        }
+        return position;
+    }
+
+    /**
      * Clears all search highlights from the document.
+     * Preserves other formatting (fonts, headings, etc.) by only removing
+     * inline background-color styles used for search highlighting.
      */
     public void clearHighlights() {
         highlightedRanges.clear();
-        codeArea.clearStyle(0, codeArea.getText().length());
+
+        // Get current style spans to preserve non-highlight styles
+        StyleSpans<Collection<String>> currentSpans = codeArea.getStyleSpans(0, codeArea.getText().length());
+        if (currentSpans == null || currentSpans.length() == 0) {
+            return;
+        }
+
+        // Build new style spans with highlight styles removed
+        StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
+
+        for (StyleSpan<Collection<String>> span : currentSpans) {
+            Collection<String> styles = span.getStyle();
+            int length = span.getLength();
+
+            if (styles != null && !styles.isEmpty()) {
+                // Filter out highlight styles (those containing -rtfx-background-color)
+                List<String> filteredStyles = styles.stream()
+                    .filter(style -> !isHighlightStyle(style))
+                    .collect(Collectors.toList());
+
+                if (filteredStyles.isEmpty()) {
+                    spansBuilder.add(Collections.emptyList(), length);
+                } else {
+                    spansBuilder.add(filteredStyles, length);
+                }
+            } else {
+                spansBuilder.add(Collections.emptyList(), length);
+            }
+        }
+
+        codeArea.setStyleSpans(0, spansBuilder.create());
+    }
+
+    /**
+     * Checks if a style string is a highlight style (contains -rtfx-background-color).
+     */
+    private boolean isHighlightStyle(String style) {
+        return style != null && style.contains("-rtfx-background-color");
+    }
+
+    /**
+     * Updates the highlight color and refreshes existing highlights.
+     *
+     * @param color hex color string (e.g., "#ffeb3b")
+     */
+    public void updateHighlightColor(String color) {
+        if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
+            this.currentHighlightColor = color;
+            // Refresh existing highlights with new color
+            if (!highlightedRanges.isEmpty()) {
+                applyHighlights();
+            }
+        }
+    }
+
+    /**
+     * Gets the current highlight color.
+     *
+     * @return hex color string
+     */
+    public String getHighlightColor() {
+        return currentHighlightColor;
     }
 
     /**

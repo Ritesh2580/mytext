@@ -4,6 +4,8 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -42,9 +44,15 @@ public class Settings {
      */
     public static final int MAX_AUTO_SAVE_INTERVAL = 300000;
 
+    /**
+     * Default search highlight color (yellow)
+     */
+    public static final String DEFAULT_HIGHLIGHT_COLOR = "#ffeb3b";
+
     private final BooleanProperty autoSaveEnabled = new SimpleBooleanProperty(false);
     private final IntegerProperty autoSaveInterval = new SimpleIntegerProperty(DEFAULT_AUTO_SAVE_INTERVAL);
     private final BooleanProperty darkTheme = new SimpleBooleanProperty(false);
+    private final StringProperty highlightColor = new SimpleStringProperty(DEFAULT_HIGHLIGHT_COLOR);
 
     private final Properties properties;
     private Path configPath;
@@ -118,9 +126,26 @@ public class Settings {
             String theme = properties.getProperty("theme.dark", "false");
             darkTheme.set(Boolean.parseBoolean(theme));
 
+            // Load highlight color
+            String hlColor = properties.getProperty("editor.highlightColor", DEFAULT_HIGHLIGHT_COLOR);
+            highlightColor.set(isValidColor(hlColor) ? hlColor : DEFAULT_HIGHLIGHT_COLOR);
+
         } catch (IOException e) {
             System.err.println("Failed to load settings: " + e.getMessage());
         }
+    }
+
+    /**
+     * Validates a hex color string.
+     *
+     * @param color the color string to validate
+     * @return true if valid hex color
+     */
+    private boolean isValidColor(String color) {
+        if (color == null || color.isEmpty()) {
+            return false;
+        }
+        return color.matches("^#[0-9A-Fa-f]{6}$");
     }
 
     /**
@@ -146,6 +171,7 @@ public class Settings {
             properties.setProperty("autoSave.enabled", String.valueOf(autoSaveEnabled.get()));
             properties.setProperty("autoSave.interval", String.valueOf(autoSaveInterval.get()));
             properties.setProperty("theme.dark", String.valueOf(darkTheme.get()));
+            properties.setProperty("editor.highlightColor", highlightColor.get());
 
             // Write to file
             try (OutputStream os = Files.newOutputStream(path)) {
@@ -185,6 +211,10 @@ public class Settings {
             // Load theme preference
             String theme = properties.getProperty("theme.dark", "false");
             darkTheme.set(Boolean.parseBoolean(theme));
+
+            // Load highlight color
+            String hlColor = properties.getProperty("editor.highlightColor", DEFAULT_HIGHLIGHT_COLOR);
+            highlightColor.set(isValidColor(hlColor) ? hlColor : DEFAULT_HIGHLIGHT_COLOR);
 
         } catch (IOException e) {
             System.err.println("Failed to load settings: " + e.getMessage());
@@ -252,5 +282,20 @@ public class Settings {
         } else {
             return (ms / 60000) + " minutes";
         }
+    }
+
+    // Highlight color property
+    public String getHighlightColor() {
+        return highlightColor.get();
+    }
+
+    public void setHighlightColor(String color) {
+        if (isValidColor(color)) {
+            highlightColor.set(color);
+        }
+    }
+
+    public StringProperty highlightColorProperty() {
+        return highlightColor;
     }
 }

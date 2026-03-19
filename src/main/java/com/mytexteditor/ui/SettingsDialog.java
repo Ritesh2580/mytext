@@ -8,6 +8,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -30,6 +31,7 @@ public class SettingsDialog {
     private CheckBox autoSaveCheckBox;
     private Spinner<Integer> intervalSpinner;
     private ComboBox<String> intervalUnitCombo;
+    private ColorPicker highlightColorPicker;
     private Settings settings;
 
     /**
@@ -65,6 +67,9 @@ public class SettingsDialog {
         // Theme section
         TitledPane themePane = createThemePane();
 
+        // Editor section
+        TitledPane editorPane = createEditorPane();
+
         // Buttons
         HBox buttonBox = new HBox(10);
         buttonBox.setAlignment(Pos.CENTER_RIGHT);
@@ -85,6 +90,7 @@ public class SettingsDialog {
         root.getChildren().addAll(
             autoSavePane,
             themePane,
+            editorPane,
             buttonBox
         );
 
@@ -173,6 +179,39 @@ public class SettingsDialog {
     }
 
     /**
+     * Creates the editor settings pane.
+     *
+     * @return the titled pane
+     */
+    private TitledPane createEditorPane() {
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(15);
+        grid.setPadding(new Insets(10));
+
+        // Highlight color label
+        Label highlightLabel = new Label("Search Highlight Color:");
+        GridPane.setConstraints(highlightLabel, 0, 0);
+
+        // Color picker
+        highlightColorPicker = new ColorPicker();
+        highlightColorPicker.setPrefWidth(120);
+        highlightColorPicker.setTooltip(new Tooltip("Color used for search text highlighting"));
+        GridPane.setConstraints(highlightColorPicker, 1, 0);
+
+        // Info label
+        Label infoLabel = new Label("This color is used when highlighting search results.");
+        infoLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: gray;");
+        GridPane.setConstraints(infoLabel, 0, 1, 2, 1);
+
+        grid.getChildren().addAll(highlightLabel, highlightColorPicker, infoLabel);
+
+        TitledPane pane = new TitledPane("Editor", grid);
+        pane.setCollapsible(false);
+        return pane;
+    }
+
+    /**
      * Loads current settings into the UI.
      */
     private void loadSettings() {
@@ -187,6 +226,10 @@ public class SettingsDialog {
             intervalSpinner.getValueFactory().setValue(intervalMs / 60000);
             intervalUnitCombo.setValue("minutes");
         }
+
+        // Highlight color
+        String hlColor = settings.getHighlightColor();
+        highlightColorPicker.setValue(Color.web(hlColor));
     }
 
     /**
@@ -207,11 +250,20 @@ public class SettingsDialog {
         }
         settings.setAutoSaveInterval(intervalMs);
 
+        // Highlight color
+        Color color = highlightColorPicker.getValue();
+        String hexColor = String.format("#%02X%02X%02X",
+            (int) (color.getRed() * 255),
+            (int) (color.getGreen() * 255),
+            (int) (color.getBlue() * 255));
+        settings.setHighlightColor(hexColor);
+
         // Save to file
         settings.save();
 
-        // Notify editor window to update auto-save
+        // Notify editor window to update auto-save and highlight color
         editorWindow.updateAutoSaveSettings();
+        editorWindow.updateHighlightColor();
 
         dialogStage.close();
     }
@@ -223,6 +275,7 @@ public class SettingsDialog {
         autoSaveCheckBox.setSelected(false);
         intervalSpinner.getValueFactory().setValue(Settings.DEFAULT_AUTO_SAVE_INTERVAL / 1000);
         intervalUnitCombo.setValue("seconds");
+        highlightColorPicker.setValue(Color.web(Settings.DEFAULT_HIGHLIGHT_COLOR));
     }
 
     /**

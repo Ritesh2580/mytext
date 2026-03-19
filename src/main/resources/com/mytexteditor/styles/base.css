@@ -164,3 +164,62 @@
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
 }
+
+/* ==================== Rich Text Heading Styles ==================== */
+.heading-1 {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.heading-2 {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.heading-3 {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+/* ==================== Common Font Classes ==================== */
+/* Applied dynamically based on font selection - MUST match Java sanitization */
+/* Sanitization: fontFamily.toLowerCase().replace(" ", "-").replace(".", "") */
+.font-arial { -fx-font-family: "Arial"; }
+.font-times-new-roman { -fx-font-family: "Times New Roman"; }
+.font-courier-new { -fx-font-family: "Courier New"; }
+.font-georgia { -fx-font-family: "Georgia"; }
+.font-verdana { -fx-font-family: "Verdana"; }
+.font-trebuchet-ms { -fx-font-family: "Trebuchet MS"; }
+.font-impact { -fx-font-family: "Impact"; }
+.font-palatino { -fx-font-family: "Palatino"; }
+.font-garamond { -fx-font-family: "Garamond"; }
+.font-bookman { -fx-font-family: "Bookman"; }
+.font-calibri { -fx-font-family: "Calibri"; }
+.font-cambria { -fx-font-family: "Cambria"; }
+.font-consolas { -fx-font-family: "Consolas"; }
+.font-lucida-console { -fx-font-family: "Lucida Console"; }
+.font-lucida-sans-unicode { -fx-font-family: "Lucida Sans Unicode"; }
+.font-segoe-ui { -fx-font-family: "Segoe UI"; }
+.font-tahoma { -fx-font-family: "Tahoma"; }
+.font-comic-sans-ms { -fx-font-family: "Comic Sans MS"; }
+.font-helvetica { -fx-font-family: "Helvetica"; }
+.font-monaco { -fx-font-family: "Monaco"; }
+.font-roboto { -fx-font-family: "Roboto"; }
+.font-open-sans { -fx-font-family: "Open Sans"; }
+.font-lato { -fx-font-family: "Lato"; }
+.font-montserrat { -fx-font-family: "Montserrat"; }
+.font-poppins { -fx-font-family: "Poppins"; }
+.font-raleway { -fx-font-family: "Raleway"; }
+.font-merriweather { -fx-font-family: "Merriweather"; }
+.font-nunito { -fx-font-family: "Nunito"; }
+.font-oswald { -fx-font-family: "Oswald"; }
+.font-playfair-display { -fx-font-family: "Playfair Display"; }
+.font-fira-code { -fx-font-family: "Fira Code"; }
+.font-jetbrains-mono { -fx-font-family: "JetBrains Mono"; }
+.font-source-code-pro { -fx-font-family: "Source Code Pro"; }
+.font-dejavu-sans { -fx-font-family: "DejaVu Sans"; }
+.font-dejavu-sans-mono { -fx-font-family: "DejaVu Sans Mono"; }
+.font-ubuntu { -fx-font-family: "Ubuntu"; }
+.font-noto-sans { -fx-font-family: "Noto Sans"; }
+.font-noto-serif { -fx-font-family: "Noto Serif"; }
+.font-liberation-sans { -fx-font-family: "Liberation Sans"; }

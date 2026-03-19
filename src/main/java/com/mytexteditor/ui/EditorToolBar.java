@@ -68,6 +68,49 @@ public class EditorToolBar extends ToolBar {
         Button zoomOutButton = createButton("Zoom Out", "Decrease font size", e -> editorWindow.zoomOut());
         Button zoomInButton = createButton("Zoom In", "Increase font size", e -> editorWindow.zoomIn());
 
+        // Rich Text Formatting Group
+        Separator separator5 = new Separator();
+
+        // Heading dropdown
+        ComboBox<String> headingCombo = new ComboBox<>();
+        headingCombo.getItems().addAll("Normal", "H1", "H2", "H3");
+        headingCombo.setValue("Normal");
+        headingCombo.setPrefWidth(80);
+        headingCombo.setTooltip(new Tooltip("Heading style (H1, H2, H3)"));
+        headingCombo.setOnAction(e -> {
+            String selected = headingCombo.getValue();
+            int level = 0;
+            if ("H1".equals(selected)) level = 1;
+            else if ("H2".equals(selected)) level = 2;
+            else if ("H3".equals(selected)) level = 3;
+            editorWindow.setHeadingLevel(level);
+        });
+
+        // Font family dropdown (pre-defined fonts with CSS support)
+        ComboBox<String> fontCombo = new ComboBox<>();
+        fontCombo.getItems().addAll(
+            "Arial", "Times New Roman", "Courier New", "Georgia", "Verdana",
+            "Trebuchet MS", "Impact", "Palatino", "Garamond", "Bookman",
+            "Calibri", "Cambria", "Consolas", "Segoe UI", "Tahoma",
+            "Comic Sans MS", "Helvetica", "Monaco", "Roboto", "Open Sans",
+            "Lato", "Montserrat", "Poppins", "Raleway", "Merriweather",
+            "Nunito", "Oswald", "Playfair Display", "Fira Code", "JetBrains Mono",
+            "Source Code Pro", "DejaVu Sans", "DejaVu Sans Mono", "Ubuntu",
+            "Noto Sans", "Noto Serif", "Liberation Sans"
+        );
+        fontCombo.setValue("Consolas");
+        fontCombo.setPrefWidth(150);
+        fontCombo.setTooltip(new Tooltip("Font family (applies to selection and new text)"));
+        fontCombo.setOnAction(e -> {
+            String font = fontCombo.getValue();
+            if (font != null && !font.isEmpty()) {
+                editorWindow.setFontFamily(font);
+            }
+        });
+
+        // Clear formatting button
+        Button clearFormatButton = createButton("Clear", "Clear all formatting", e -> editorWindow.clearFormatting());
+
         // Spacer to push remaining items to the right
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -92,6 +135,8 @@ public class EditorToolBar extends ToolBar {
             findButton,
             separator4,
             zoomOutButton, zoomInButton,
+            separator5,
+            headingCombo, fontCombo, clearFormatButton,
             spacer,
             themeToggle,
             settingsButton

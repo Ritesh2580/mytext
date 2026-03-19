@@ -80,6 +80,16 @@ public class EditorMenuBar extends MenuBar {
         saveAsItem.setAccelerator(javafx.scene.input.KeyCombination.keyCombination("Ctrl+Shift+S"));
         saveAsItem.setOnAction(e -> editorWindow.saveCurrentFileAs());
 
+        // Export
+        MenuItem exportItem = new MenuItem("_Export...");
+        exportItem.setAccelerator(javafx.scene.input.KeyCombination.keyCombination("Ctrl+E"));
+        exportItem.setOnAction(e -> editorWindow.exportCurrentDocument());
+
+        // Insert Image
+        MenuItem insertImageItem = new MenuItem("Insert _Image...");
+        insertImageItem.setAccelerator(javafx.scene.input.KeyCombination.keyCombination("Ctrl+Shift+I"));
+        insertImageItem.setOnAction(e -> editorWindow.insertImage());
+
         // Separator
         SeparatorMenuItem separator1 = new SeparatorMenuItem();
 
@@ -105,7 +115,7 @@ public class EditorMenuBar extends MenuBar {
         });
 
         menu.getItems().addAll(
-            newItem, openItem, saveItem, saveAsItem,
+            newItem, openItem, saveItem, saveAsItem, exportItem, insertImageItem,
             separator1, closeItem, closeAllItem,
             separator2, exitItem
         );
@@ -205,6 +215,11 @@ public class EditorMenuBar extends MenuBar {
         nightModeItem.setSelected(editorWindow.isDarkMode());
         nightModeItem.setOnAction(e -> editorWindow.toggleTheme());
 
+        // Toggle Markdown Preview
+        MenuItem previewItem = new MenuItem("Toggle _Markdown Preview");
+        previewItem.setAccelerator(javafx.scene.input.KeyCombination.keyCombination("Ctrl+M"));
+        previewItem.setOnAction(e -> editorWindow.togglePreview());
+
         // Separator
         SeparatorMenuItem separator2 = new SeparatorMenuItem();
 
@@ -215,7 +230,7 @@ public class EditorMenuBar extends MenuBar {
 
         menu.getItems().addAll(
             zoomInItem, zoomOutItem, resetZoomItem,
-            separator, nightModeItem,
+            separator, nightModeItem, previewItem,
             separator2, settingsItem
         );
 

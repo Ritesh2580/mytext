@@ -27,6 +27,7 @@ public class StatusBar extends HBox {
     private final Label statsLabel;
     private final Label zoomLabel;
     private final Label themeLabel;
+    private final Label tabCountLabel;
     private final Label statusLabel;
 
     /**
@@ -64,6 +65,11 @@ public class StatusBar extends HBox {
         themeLabel.getStyleClass().add("status-item");
         themeLabel.setTooltip(new javafx.scene.control.Tooltip("Current theme"));
 
+        // Tab count label
+        tabCountLabel = new Label("1 tab");
+        tabCountLabel.getStyleClass().add("status-item");
+        tabCountLabel.setTooltip(new javafx.scene.control.Tooltip("Number of open tabs"));
+
         // Add separators between items
         Separator sep1 = new Separator();
         sep1.setOrientation(javafx.geometry.Orientation.VERTICAL);
@@ -74,10 +80,14 @@ public class StatusBar extends HBox {
         Separator sep3 = new Separator();
         sep3.setOrientation(javafx.geometry.Orientation.VERTICAL);
 
+        Separator sep4 = new Separator();
+        sep4.setOrientation(javafx.geometry.Orientation.VERTICAL);
+
         // Add all items to the status bar
         getChildren().addAll(
             statusLabel,
             spacer,
+            tabCountLabel, sep4,
             positionLabel, sep1,
             statsLabel, sep2,
             zoomLabel, sep3,
@@ -117,6 +127,19 @@ public class StatusBar extends HBox {
         } else {
             statusLabel.setText("Ready");
             statusLabel.getStyleClass().remove("modified");
+        }
+    }
+
+    /**
+     * Updates the tab count display.
+     *
+     * @param count number of open tabs
+     */
+    public void setTabCount(int count) {
+        if (count == 1) {
+            tabCountLabel.setText("1 tab");
+        } else {
+            tabCountLabel.setText(count + " tabs");
         }
     }
 
